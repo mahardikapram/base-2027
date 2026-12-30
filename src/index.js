@@ -5,9 +5,9 @@ const jkt = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('b27:' + s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 async function authed(req, env) {
-  if (!env.APP_PASSWORD) return null;
+  if (!env.PIN) return true; // tanpa PIN: terbuka. Isi secret PIN di Cloudflare untuk menyalakan kunci lagi.
   const c = (req.headers.get('cookie') || '').match(/bt=([a-f0-9]+)/)?.[1];
-  return c && c === await sha(env.APP_PASSWORD);
+  return c && c === await sha(env.PIN);
 }
 async function load(env, today) {
   const since = addDays(today, -120);
@@ -23,11 +23,11 @@ async function load(env, today) {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if (!env.APP_PASSWORD) return new Response('APP_PASSWORD belum diset di Worker ini. Data tidak ditampilkan sampai password diset.', { status: 503 });
+    if (u.pathname === '/login' && !env.PIN) return new Response(null, { status: 303, headers: { Location: '/' } });
     if (u.pathname === '/login' && req.method === 'POST') {
       const p = (await req.formData()).get('p') || '';
-      if (await sha(p) !== await sha(env.APP_PASSWORD)) return new Response(LOGIN('Password salah'), { status: 401, headers: { 'content-type': 'text/html;charset=utf-8' } });
-      return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': `bt=${await sha(env.APP_PASSWORD)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000` } });
+      if (await sha(p) !== await sha(env.PIN)) return new Response(LOGIN('Password salah'), { status: 401, headers: { 'content-type': 'text/html;charset=utf-8' } });
+      return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': `bt=${await sha(env.PIN)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000` } });
     }
     if (!(await authed(req, env))) return u.pathname.startsWith('/api/') ? json({ error: 'unauthorized' }, 401) : new Response(LOGIN(''), { headers: { 'content-type': 'text/html;charset=utf-8' } });
     const today = jkt();
