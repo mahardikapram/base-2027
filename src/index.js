@@ -1,4 +1,4 @@
-import { generate, addDays } from './menu.js';
+import { generate, addDays, dedupeRuns } from './menu.js';
 import { syncAll, pushMenu } from './sync.js';
 import { LOGIN, APP } from './ui.js';
 const jkt = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ async function load(env, today) {
     env.DB.prepare('SELECT * FROM checkin WHERE date>=?').bind(addDays(today, -7)).all(),
     env.DB.prepare("SELECT v FROM kv WHERE k='last_sync'").first(),
   ]);
-  return { wellness: w.results, runs: r.results, gym: g.results, checkins: c.results, lastSync: ls ? JSON.parse(ls.v) : null };
+  return { wellness: w.results, runs: dedupeRuns(r.results), gym: g.results, checkins: c.results, lastSync: ls ? JSON.parse(ls.v) : null };
 }
 export default {
   async fetch(req, env) {

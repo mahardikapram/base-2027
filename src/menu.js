@@ -91,3 +91,14 @@ export function generate(runs, wellness, checkins, today) {
   }
   return { target, anchor: +anchor.toFixed(1), avg4: +avg4.toFixed(1), lastFull: lastFull?.km ?? 0, pacePerKm: Math.round(pace), nRuns: plan.length, consistentWeeks: consistent, qualityOk, days, weeks: wk, readiness: readiness(wellness, ci[today], today) };
 }
+
+// Satu sesi lari bisa masuk dua kali (nama rencana dan nama aktivitas). Tanggal sama dan durasi beda <5% dianggap satu sesi.
+export function dedupeRuns(runs) {
+  const out = [];
+  for (const r of runs) {
+    const i = out.findIndex(o => o.date === r.date && o.sec && r.sec && Math.abs(o.sec - r.sec) / Math.max(o.sec, r.sec) < 0.05);
+    if (i < 0) out.push(r);
+    else if (!out[i].cat && r.cat) out[i] = r;
+  }
+  return out;
+}
