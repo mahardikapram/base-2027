@@ -30,11 +30,6 @@ p{margin:0}
 .stat .lab{display:flex;align-items:center;gap:6px;margin-bottom:2px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .dot.cut{background:#D9A441}.dot.stop{background:var(--bad)}
-.calf{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
-.calf button{height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;font-weight:600;padding:0}
-.calf button.hi{border-color:#EBB7B2}
-.calf button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.calf button.on.hi{background:var(--bad);border-color:var(--bad)}
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0;padding-top:0}
 .row:last-child{padding-bottom:0}
@@ -103,8 +98,6 @@ rd.flags.forEach(function(f){if(f.msg!==why&&why.indexOf(f.msg)<0)h+='<div class
 h+='</div>';
 var w=S.wellness,ctl=null,atl=null;for(var i=w.length-1;i>=0;i--){if(ctl==null&&w[i].ctl!=null)ctl=w[i].ctl;if(atl==null&&w[i].atl!=null)atl=w[i].atl}
 h+='<div class="stats">'+stat('HRV',nf(rd.hrv3,0),'baseline '+nf(rd.hrvB,0),lvl('hrv'))+stat('Detak istirahat',rd.rhrNow==null?'-':rd.rhrNow,'baseline '+nf(rd.rhrB,0),lvl('rhr'))+stat('Tidur',nf(rd.sleep,1)+' j',rd.sleepDate?dlabel(rd.sleepDate).split(',')[0]:'-',lvl('sleep'))+stat('Form',nf(ctl==null||atl==null?null:ctl-atl,1),'CTL '+nf(ctl,0)+', ATL '+nf(atl,0))+'</div>';
-var cur=S.checkin?S.checkin.calf:null,c='';for(var j=0;j<=10;j++)c+='<button data-c="'+j+'" class="'+(cur===j?'on ':'')+(j>2?'hi':'')+'" aria-label="Betis '+j+'">'+j+'</button>';
-h+='<div class="card"><h2>Betis pagi ini</h2><div class="calf">'+c+'</div><p class="mut small" style="margin-top:10px">'+(cur==null?'0 tidak terasa, 10 sangat sakit. Belum diisi, isi sebelum lari.':'Tersimpan: '+cur+(cur>2?'. Di atas 2, sesi hari ini dibatalkan.':'.'))+'</p></div>';
 var nx=g.days.filter(function(d){return d.date>S.today&&d.min>0}).slice(0,3);
 if(nx.length){h+='<div class="card"><h2>Sesi berikutnya</h2>'+nx.map(function(d){return '<div class="row"><span><b>'+dlabel(d.date).split(',')[0]+'</b> <span class="mut">'+d.date.slice(8)+'/'+d.date.slice(5,7)+'</span></span><span>'+esc(d.session)+'</span></div>'}).join('')+'</div>'}
 return h}
@@ -134,7 +127,6 @@ if(!S){$('#v').innerHTML='<p class="mut">Memuat data...</p>';return}
 $('#v').innerHTML=tab==='today'?today():tab==='week'?week():tab==='body'?body():sleep()}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
 if(b.dataset.t){tab=b.dataset.t;draw();window.scrollTo(0,0)}
-else if(b.dataset.c!==undefined){api('/api/checkin',{method:'POST',body:JSON.stringify({calf:+b.dataset.c})}).then(load)}
 else if(b.id==='push'){b.disabled=true;b.textContent='Mengirim...';api('/api/push',{method:'POST'}).then(function(r){b.disabled=false;b.textContent='Kirim sesi ke kalender intervals.icu';toast(r&&r.error?r.error:(r?r.pushed+' sesi dikirim ke intervals.icu':'Gagal'))})}
 else if(b.id==='sync'){b.textContent='Sync...';api('/api/sync',{method:'POST'}).then(function(r){b.textContent='Sync';if(r)toast('intervals.icu: '+r.icu+' | Hevy: '+r.hevy);load()})}});
 function load(){return api('/api/state').then(function(s){if(!s)return;S=s;draw()}).catch(function(err){$('#v').innerHTML='<p class="mut">Gagal memuat: '+esc(err.message)+'</p>'})}

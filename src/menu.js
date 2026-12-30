@@ -6,7 +6,6 @@ export const CFG = {
   longShare: 0.35,         // porsi long easy dari volume mingguan
   minSessionMin: 20,
   hrCapEasy: 148,          // batas atas Z1 (zona intervals.icu)
-  calfMax: 2,              // skor betis > ini = istirahat
   sleepMinH: 6,
   hrvDropPct: 0.10,        // HRV rata-rata 3 hari < baseline 28 hari x (1 - ini) = turunkan
   rhrUp: 5,                // RHR hari ini >= baseline + ini = istirahat
@@ -44,8 +43,7 @@ export function readiness(wellness, checkin, today) {
   const rhrB = mean(rb.map(x => x.rhr));
   if (rhrNow && rhrB != null && rhrNow.rhr >= rhrB + CFG.rhrUp) flags.push({ k: 'rhr', lvl: 'rest', msg: `RHR ${rhrNow.rhr} naik ${(rhrNow.rhr - rhrB).toFixed(0)} dari baseline ${rhrB.toFixed(0)}` });
   if (sl && sl.sleep_h < CFG.sleepMinH && sl.date >= addDays(today, -1)) flags.push({ k: 'sleep', lvl: 'cut', msg: `Tidur terakhir ${sl.sleep_h.toFixed(1)} jam (< ${CFG.sleepMinH})` });
-  if (checkin && checkin.calf != null && checkin.calf > CFG.calfMax) flags.push({ k: 'calf', lvl: 'rest', msg: `Betis ${checkin.calf}/10 (batas ${CFG.calfMax})` });
-  return { flags, hrv3, hrvB, rhrB, rhrNow: rhrNow?.rhr ?? null, sleep: sl?.sleep_h ?? null, sleepDate: sl?.date ?? null, hasCheckin: !!checkin };
+  return { flags, hrv3, hrvB, rhrB, rhrNow: rhrNow?.rhr ?? null, sleep: sl?.sleep_h ?? null, sleepDate: sl?.date ?? null };
 }
 
 export function generate(runs, wellness, checkins, today) {
@@ -73,8 +71,8 @@ export function generate(runs, wellness, checkins, today) {
     plan = [mk(1, 'easy', restMin, `${restMin} mnt Z1`), mk(3, 'easy', restMin, `${restMin} mnt Z1`), mk(5, 'long', longMin, 'Long easy, Z1')];
     if (nRuns === 4) plan.push(mk(6, 'recovery', Math.max(CFG.minSessionMin, Math.round(restMin * 0.8)), 'Recovery pendek, Z1, opsional'));
   }
-  if (qualityOk) plan[0].desc += ' + 4x20 dtk strides (hanya kalau betis 0)';
-  const ci = Object.fromEntries(checkins.map(c => [c.date, c]));
+  if (qualityOk) plan[0].desc += ' + 4x20 dtk strides';
+  const ci = {}; // check-in betis dihapus
   const days = [];
   for (let i = 0; i < 7; i++) {
     const date = addDays(ws, i);
@@ -85,7 +83,6 @@ export function generate(runs, wellness, checkins, today) {
       const rest = rd.flags.find(f => f.lvl === 'rest'), cut = rd.flags.filter(f => f.lvl === 'cut');
       if (rest) { d = { ...d, type: 'none', session: 'Istirahat (disarankan)', min: 0, adjust: rest.msg, desc: 'Sesi dibatalkan oleh aturan. Kalau terasa baik besok, lanjut sesuai rencana.' }; }
       else if (cut.length) { const m = Math.max(CFG.minSessionMin, Math.round(d.min * 0.75)); d = { ...d, min: m, session: d.session.replace(/\d+ min/, m + ' min'), adjust: cut.map(f => f.msg).join('; ') + `, durasi dipangkas jadi ${m} mnt`, desc: d.desc.replace(/\d+ mnt/, m + ' mnt').replace(/ \+ 4x20.*/, '') }; }
-      else if (date === today && ci[date] == null) d.adjust = 'Belum check-in betis hari ini. Isi dulu sebelum lari.';
     }
     days.push(d);
   }
