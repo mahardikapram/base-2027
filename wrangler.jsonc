@@ -1,0 +1,8 @@
+{
+  "name": "base-2027",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["0 */3 * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "base-2027", "database_id": "d39bfab5-b470-43de-b872-5830d1ddd159" }],
+  "vars": { "ICU_ATHLETE": "i493370" }
+}
